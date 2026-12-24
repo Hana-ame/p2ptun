@@ -178,7 +178,14 @@ Brutal 是**按你声明的速率**发包，不因丢包降速。所以：
 - 其余 → **IPC**：
   - Linux / macOS：含 `/` 的 Unix domain socket 路径，例如 `/tmp/cua-driver.sock`
   - Windows：命名管道 `\\.\pipe\<name>`，例如 `\\.\pipe\cua-driver`
-- `-target` 和 `-listen` 各自独立选择 TCP / IPC，任意组合都行
+- `-target` 和 `-listen` 各自独立选择 TCP / IPC，四种组合都支持（客户端先连 connect 的 `-listen`，expose 再拨 `-target`）：
+
+| connect `-listen` | expose `-target` | 效果 |
+|---|---|---|
+| TCP `127.0.0.1:2222` | IPC `\\.\pipe\cua-driver` | 本机 TCP 端口 → 远端命名管道（pipe 转 TCP） |
+| IPC `\\.\pipe\cua-driver-tunnel` | TCP `127.0.0.1:3389` | 本机命名管道 → 远端 TCP（TCP 转 pipe，反向） |
+| TCP | TCP | 经典 TCP → TCP |
+| IPC | IPC | IPC → IPC |
 
 写错或两边都不像时启动即报错，端点不存在时明确报 `not found`：
 

@@ -63,15 +63,24 @@ func main() {
 }
 
 func usage() {
-	fmt.Fprintf(os.Stderr, `p2ptun %s - P2P TCP tunnel over PeerJS SCTP scheduling + Native UDP (Hysteria 2 / QUIC)
+	fmt.Fprintf(os.Stderr, `p2ptun %s - P2P tunnel for TCP and IPC endpoints over PeerJS SCTP scheduling + Native UDP (Hysteria 2 / QUIC)
 
-expose   (run where the TCP service lives, e.g. WSL / Linux server):
+expose   (run where the target service lives, e.g. WSL / Linux server / Windows named pipe):
   p2ptun expose [TUNNEL_NAME] -secret SECRET [-target 127.0.0.1:22] [-proto hy2|quic|classic|dc-quic] [-bandwidth 50] [-daemon]
   (隧道名可直接传参，或通过 -id / -peer / -name 指定，认知负荷为零)
 
 connect  (run on the remote client side, e.g. Termux / laptop):
   p2ptun connect [TUNNEL_NAME] -secret SECRET [-listen 127.0.0.1:2222] [-proto hy2|quic|classic|dc-quic] [-bandwidth 50] [-daemon]
   (目标隧道名可直接传参，或通过 -id / -peer / -name 指定，认知负荷为零)
+
+endpoint addresses (-target / -listen; inferred from the address alone, no prefix):
+  host:port    -> TCP, e.g. 127.0.0.1:22
+  anything else -> IPC: Unix socket path (/tmp/cua.sock) or Windows named pipe (\\.\pipe\cua-driver)
+  -target and -listen are independent: TCP and IPC mix in either direction
+  examples:
+    p2ptun.exe expose cua -secret s -target \\.\pipe\cua-driver
+    p2ptun.exe connect cua -secret s -listen \\.\pipe\cua-driver-tunnel
+    p2ptun expose svc -secret s -target /tmp/service.sock
 
 daemon & management commands:
   p2ptun status  [-mode expose|connect] [-status-addr 127.0.0.1:18222]
