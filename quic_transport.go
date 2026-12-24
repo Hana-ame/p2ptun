@@ -272,7 +272,7 @@ func runQUICExpose(cfg config, sess *exposeSession, dc *webrtc.DataChannel) {
 				go func(st *quic.Stream) {
 					defer globalStats.activeStreams.Add(-1)
 					dialCtx, cancel := context.WithTimeout(sess.ctx, 5*time.Second)
-					targetConn, err := (&net.Dialer{}).DialContext(dialCtx, "tcp", cfg.target)
+					targetConn, err := dialEndpoint(dialCtx, cfg.target)
 					cancel()
 					if err != nil {
 						log.Printf("expose: dial %s failed: %v", cfg.target, err)

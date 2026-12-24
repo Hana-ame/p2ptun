@@ -573,14 +573,7 @@ func runNativeHy2Connect(s *tunnelSess, pConn net.PacketConn, bwMbps int) {
 		return
 	}
 	log.Printf("connect: native Hysteria 2 handshake success (Brutal CC: %d Mbps, tx=%d bps)", bwMbps, info.Tx)
-	if s.cfg.listen != "" {
-		tipPort := portOf(s.cfg.listen)
-		if tipPort == "22" || tipPort == "2222" {
-			log.Printf("connect: 提示 (tunnel ready) ➔ 本地监听 %s 已就绪，连接命令: ssh -p %s user@127.0.0.1", s.cfg.listen, tipPort)
-		} else {
-			log.Printf("connect: 提示 (tunnel ready) ➔ 本地监听 %s 已就绪，测试代理命令: curl -x http://127.0.0.1:%s -I https://www.google.com", s.cfg.listen, tipPort)
-		}
-	}
+	logConnectReadyTip(s.cfg.listen)
 
 	s.hy2Mu.Lock()
 	s.hy2Client = cli
@@ -660,7 +653,7 @@ func runNativeQUICExpose(ctx context.Context, cfg config, pConn net.PacketConn) 
 			defer globalStats.activeStreams.Add(-1)
 			defer qs.Close()
 			dialCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
-			dest, err := (&net.Dialer{}).DialContext(dialCtx, "tcp", cfg.target)
+			dest, err := dialEndpoint(dialCtx, cfg.target)
 			cancel()
 			if err != nil {
 				log.Printf("expose: dial target %s: %v", cfg.target, err)
@@ -707,14 +700,7 @@ func runNativeQUICConnect(s *tunnelSess, pConn net.PacketConn) {
 	defer qConn.CloseWithError(0, "bye")
 
 	log.Printf("connect: native QUIC handshake success (ALPN=%s)", alpn)
-	if s.cfg.listen != "" {
-		tipPort := portOf(s.cfg.listen)
-		if tipPort == "22" || tipPort == "2222" {
-			log.Printf("connect: 提示 (tunnel ready) ➔ 本地监听 %s 已就绪，连接命令: ssh -p %s user@127.0.0.1", s.cfg.listen, tipPort)
-		} else {
-			log.Printf("connect: 提示 (tunnel ready) ➔ 本地监听 %s 已就绪，测试代理命令: curl -x http://127.0.0.1:%s -I https://www.google.com", s.cfg.listen, tipPort)
-		}
-	}
+	logConnectReadyTip(s.cfg.listen)
 
 	s.quicMu.Lock()
 	s.quicConn = qConn
@@ -798,7 +784,7 @@ func (o *hy2Outbound) TCP(reqAddr string) (net.Conn, error) {
 	}
 	dctx, cancel := context.WithTimeout(dialCtx, 5*time.Second)
 	defer cancel()
-	c, err := (&net.Dialer{}).DialContext(dctx, "tcp", o.target)
+	c, err := dialEndpoint(dctx, o.target)
 	if err != nil {
 		return nil, err
 	}

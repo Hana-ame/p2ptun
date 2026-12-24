@@ -65,7 +65,7 @@ P2P TCP 隧道：把任何 TCP 服务（SSH / RDP / HTTP / 数据库）从一台
 ```
 
 - `mytunnel` 是隧道名，两端必须一致
-- `-target` 是要暴露的本地 TCP 服务（这里是本机 SSH）
+- `-target` 是要暴露的本地服务（这里是本机 SSH；也可以是 Unix socket / Windows 命名管道，见[端点](#端点tcp-或-ipc)）
 - 默认 `-proto hy2`
 
 输出类似：
@@ -165,18 +165,26 @@ Brutal 是**按你声明的速率**发包，不因丢包降速。所以：
 ./p2ptun expose -name mytunnel -secret s
 ```
 
-### 端点
+### 端点（TCP 或 IPC）
 
 | 参数 | 默认 | 说明 |
 |---|---|---|
-| `-target` | `127.0.0.1:22` | expose 端要暴露的 TCP 服务地址 |
-| `-listen` | `127.0.0.1:2222` | connect 端本地监听地址 |
+| `-target` | `127.0.0.1:22` | expose 端要暴露的服务地址：TCP 或本机 IPC |
+| `-listen` | `127.0.0.1:2222` | connect 端本地监听地址：TCP 或本机 IPC |
 
-两个参数都会做格式校验，`host:port` 写错会直接报错退出，不会静默跑到奇怪的状态：
+两边都**只看地址本身推断**，没有前缀、没有额外参数：
+
+- `host:port`（端口是 0–65535 的数字）→ **TCP**：`127.0.0.1:22`、`localhost:8080`、`[::1]:22`、listen 的 `:0` / `0.0.0.0:8080`
+- 其余 → **IPC**：
+  - Linux / macOS：含 `/` 的 Unix domain socket 路径，例如 `/tmp/cua-driver.sock`
+  - Windows：命名管道 `\\.\pipe\<name>`，例如 `\\.\pipe\cua-driver`
+- `-target` 和 `-listen` 各自独立选择 TCP / IPC，任意组合都行
+
+写错或两边都不像时启动即报错，端点不存在时明确报 `not found`：
 
 ```bash
 $ ./p2ptun expose t -secret s -target bad
-invalid -target "bad": expected host:port, e.g. 127.0.0.1:22
+invalid -target "bad": not a TCP address (host:port) and not an IPC endpoint (expected a Unix socket path containing "/", e.g. /tmp/cua.sock)
 
 $ ./p2ptun connect t -secret s -listen 127.0.0.1:99999
 invalid -listen "127.0.0.1:99999": port must be 0-65535, got "99999"
@@ -185,11 +193,20 @@ invalid -listen "127.0.0.1:99999": port must be 0-65535, got "99999"
 `-listen 127.0.0.1:0` 表示让内核随机分配端口，程序会打印实际端口。
 
 ```bash
-./p2ptun connect t -secret s -target 127.0.0.1:3389    # expose 端: 暴露 RDP
-./p2ptun connect t -secret s -listen 0.0.0.0:8080      # ⚠️ 谨慎: 绑到所有网卡
+./p2ptun expose web -secret s -target 127.0.0.1:3000           # expose 端: 暴露 TCP 服务
+./p2ptun connect web -secret s -listen 0.0.0.0:8080             # ⚠️ 谨慎: 绑到所有网卡
+
+# IPC 示例: 暴露 Windows 命名管道, 在另一台机器上也接到本地命名管道
+p2ptun.exe expose cua -secret s -target \\.\pipe\cua-driver
+p2ptun.exe connect cua -secret s -listen \\.\pipe\cua-driver-tunnel
+
+# IPC 示例: 暴露 Unix socket, connect 端本地仍然听 TCP 127.0.0.1:2222
+./p2ptun expose local -secret s -target /tmp/service.sock
+./p2ptun connect local -secret s -listen 127.0.0.1:2222
 ```
 
 > `-listen 0.0.0.0:PORT` 会把隧道暴露给同网段所有人。除非你清楚后果，否则保持回环地址。
+> Unix socket 会自动清理上次异常退出留下的 stale socket 文件（仅当它是 socket 且无人监听）；Windows 命名管道使用默认安全描述符，只有创建它的用户、SYSTEM 和管理员能访问。
 
 ### 传输
 
@@ -588,9 +605,9 @@ GOOS=linux   GOARCH=arm GOARM=7 CGO_ENABLED=0 go build -o p2ptun_linux_armv7 .
 go test -race ./...
 ```
 
-CI 在每次 push 和 PR 上跑 `gofmt` + `go vet` + `go test -race` + 构建；打 `v*` tag 时走 release 流程产出四个平台的二进制和 `SHA256SUMS`。
+CI 在每次 push 和 PR 上跑 `gofmt` + `go vet` + `go test -race` + 构建，另有一个 `windows-latest` job 真跑 IPC/命名管道测试；打 `v*` tag 时走 release 流程产出四个平台的二进制和 `SHA256SUMS`。
 
-测试覆盖：参数解析与校验、`-proto` 别名与严格校验、端点格式校验、classic 帧协议端到端（SYN/DATA/FIN/RST、多流并发、TCP 半关闭、目标不可达回 RST、流注册表回收）、原生 UDP 端到端、弱网性能基线。
+测试覆盖：参数解析与校验、端点推断（TCP / Unix socket / Windows 命名管道）、`-proto` 别名与严格校验、classic 帧协议端到端（SYN/DATA/FIN/RST、多流并发、TCP 半关闭、目标不可达回 RST、流注册表回收）、IPC 端点回环与端到端、原生 UDP 端到端、弱网性能基线。
 
 ---
 
@@ -603,7 +620,7 @@ CI 在每次 push 和 PR 上跑 `gofmt` + `go vet` + `go test -race` + 构建；
 - **监听默认绑回环**：`-listen` 默认 `127.0.0.1:2222`，同网段的人访问不到。
 - **状态面板默认关闭**：不传 `-status-addr` 就完全不启动 HTTP 服务。
 - **面板的写操作有 CSRF 防护**：`/reconnect` 和 `/quit` 只接受 POST 且会校验来源，跨站请求被拒。
-- **端点参数校验**：`-target` / `-listen` 格式错误立即报错，不会带着畸形配置运行。
+- **端点参数校验**：`-target` / `-listen` 格式错误立即报错，不会带着畸形配置运行。IPC 端点沿用系统本地权限：Unix socket 走文件权限，Windows 命名管道走默认安全描述符（仅同用户 / SYSTEM / 管理员）。
 
 ### 没做什么
 

@@ -26,6 +26,7 @@ jobs:
           if [ -n "$fmt_out" ]; then
             echo "::error::these files are not gofmt'd:"
             echo "$fmt_out"
+            gofmt -d $fmt_out
             exit 1
           fi
 
@@ -37,6 +38,24 @@ jobs:
 
       - name: go build
         run: CGO_ENABLED=0 go build -trimpath -o /dev/null .
+
+  # Windows 命名管道 (IPC 端点) 只能在 Windows 上真跑: Linux 侧只能验证交叉编译,
+  # 覆盖不到 ConnectNamedPipe / overlapped IO 的运行时行为.
+  test-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version: "1.26"
+          cache: true
+
+      - name: go vet (windows)
+        run: go vet ./...
+
+      - name: go test (windows IPC)
+        run: go test -v -timeout 300s -run "TestParseEndpoint|TestTCPEndpointStillWorks|TestIPC" .
 
   # 跨平台编译矩阵.
   #

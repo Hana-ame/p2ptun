@@ -81,8 +81,8 @@ daemon & management commands:
 common flags (env fallbacks in parens):
   -id, -peer, -name ID  隧道标识/名称 (expose 与 connect 完全通用) (P2PTUN_ID / P2PTUN_PEER / P2PTUN_NAME)
   -secret S         pairing secret, must match both sides  (P2PTUN_SECRET)
-  -target H:P       exposed TCP endpoint (expose)          (P2PTUN_TARGET=127.0.0.1:22)
-  -listen H:P       local listen addr (connect)            (P2PTUN_LISTEN=127.0.0.1:2222)
+  -target ADDR      exposed endpoint (expose): host:port=TCP, else IPC (unix socket path / \\.\pipe\<name>)  (P2PTUN_TARGET=127.0.0.1:22)
+  -listen ADDR      local listen endpoint (connect): host:port=TCP, else IPC (unix socket path / \\.\pipe\<name>)  (P2PTUN_LISTEN=127.0.0.1:2222)
   -proto P          transport: hy2, quic, classic, dc-quic  (P2PTUN_PROTO=hy2)
   -bandwidth MB     Brutal CC target bandwidth in Mbps     (P2PTUN_BANDWIDTH=50)
   -broker CSV       signaling brokers, comma-separated     (P2PTUN_BROKER=%s)
@@ -96,7 +96,7 @@ common flags (env fallbacks in parens):
   -keep-proxy       keep system HTTP_PROXY for signaling   (P2PTUN_KEEP_PROXY)
   -keepalive DUR    tunnel ping interval (default 10s)     (P2PTUN_KEEPALIVE)
   -max-peers N      max concurrent peers on expose (16)    (P2PTUN_MAX_PEERS)
-  -on-demand        connect only when local TCP connects   (P2PTUN_ON_DEMAND)
+  -on-demand        connect only when local connection arrives  (P2PTUN_ON_DEMAND)
   -idle-timeout DUR close idle on-demand tunnel (10m)      (P2PTUN_IDLE_TIMEOUT)
   -daemon, -d       run in background daemon mode          (P2PTUN_DAEMON)
   -pidfile PATH     write process PID to file              (P2PTUN_PIDFILE)
@@ -276,8 +276,8 @@ func parseConfig(args []string, mode string) (config, error) {
 	fs.StringVar(&flagPeer, "peer", "", "tunnel name or peer id (expose & connect)")
 	fs.StringVar(&flagName, "name", "", "tunnel name (expose & connect)")
 	fs.StringVar(&cfg.secret, "secret", cfg.secret, "pairing secret")
-	fs.StringVar(&cfg.target, "target", cfg.target, "target tcp endpoint (expose)")
-	fs.StringVar(&cfg.listen, "listen", cfg.listen, "local listen addr (connect)")
+	fs.StringVar(&cfg.target, "target", cfg.target, "target endpoint (expose): host:port (TCP) or IPC (unix socket path / \\\\.\\pipe\\<name>)")
+	fs.StringVar(&cfg.listen, "listen", cfg.listen, "local listen endpoint (connect): host:port (TCP) or IPC (unix socket path / \\\\.\\pipe\\<name>)")
 	fs.StringVar(&cfg.broker, "broker", cfg.broker, "signaling broker URL(s), comma separated")
 	fs.StringVar(&cfg.key, "key", cfg.key, "PeerJS api key")
 	fs.StringVar(&cfg.proto, "proto", cfg.proto, "transport protocol: hy2 (default), quic, classic, dc-quic")
@@ -296,7 +296,7 @@ func parseConfig(args []string, mode string) (config, error) {
 	fs.BoolVar(&cfg.keepProxy, "keep-proxy", cfg.keepProxy, "keep ambient proxy for signaling")
 	fs.DurationVar(&cfg.keepalive, "keepalive", cfg.keepalive, "DataChannel keepalive interval")
 	fs.IntVar(&cfg.maxPeers, "max-peers", cfg.maxPeers, "maximum concurrent peers on expose")
-	fs.BoolVar(&cfg.onDemand, "on-demand", cfg.onDemand, "connect on-demand when TCP client connects")
+	fs.BoolVar(&cfg.onDemand, "on-demand", cfg.onDemand, "connect on-demand when a local client connects")
 	fs.DurationVar(&cfg.idleTimeout, "idle-timeout", cfg.idleTimeout, "idle timeout for on-demand mode")
 	fs.BoolVar(&cfg.daemon, "daemon", cfg.daemon, "run in background daemon mode")
 	fs.BoolVar(&cfg.daemon, "d", cfg.daemon, "run in background daemon mode (shorthand)")
@@ -943,12 +943,17 @@ func (m *exposeManager) runSignalingLoop() error {
 	globalStats.signalingUp.Store(true)
 	globalStats.currentBroker.Store(sc.broker)
 	log.Printf("expose: signaling connected (id=%s, broker=%s)", m.cfg.id, sc.broker)
-	defPort := portOf(m.cfg.target)
-	if defPort == "" {
-		defPort = "1080"
+	if ep, perr := parseEndpoint("target", m.cfg.target); perr == nil && ep.isIPC() {
+		log.Printf("expose: 提示 (client connect command) ➔ p2ptun connect %s -secret <SECRET> -listen 127.0.0.1:2222 -proto %s -bandwidth %d  (目标 IPC 端点: %s)",
+			m.cfg.id, m.cfg.effectiveProto(), m.cfg.bandwidthMbps, m.cfg.target)
+	} else {
+		defPort := portOf(m.cfg.target)
+		if defPort == "" {
+			defPort = "1080"
+		}
+		log.Printf("expose: 提示 (client connect command) ➔ p2ptun connect %s -secret <SECRET> -listen 127.0.0.1:%s -proto %s -bandwidth %d",
+			m.cfg.id, defPort, m.cfg.effectiveProto(), m.cfg.bandwidthMbps)
 	}
-	log.Printf("expose: 提示 (client connect command) ➔ p2ptun connect %s -secret <SECRET> -listen 127.0.0.1:%s -proto %s -bandwidth %d",
-		m.cfg.id, defPort, m.cfg.effectiveProto(), m.cfg.bandwidthMbps)
 
 	select {
 	case <-m.stop:
@@ -1208,7 +1213,7 @@ func handleFrameExpose(cfg config, reg *streamReg, tr *transport, sessCtx contex
 				case <-watched:
 				}
 			}()
-			conn, err := (&net.Dialer{Timeout: 5 * time.Second}).DialContext(dialCtx, "tcp", cfg.target)
+			conn, err := dialEndpoint(dialCtx, cfg.target)
 			close(watched)
 			if err != nil {
 				log.Printf("expose: dial %s: %v", cfg.target, err)
@@ -1269,7 +1274,7 @@ func runConnect(args []string) {
 	}
 	defer cleanup()
 
-	lis, err := net.Listen("tcp", cfg.listen)
+	lis, err := listenEndpoint(cfg.listen)
 	if err != nil {
 		log.Fatalf("connect: listen %s: %v", cfg.listen, err)
 	}
@@ -1281,12 +1286,16 @@ func runConnect(args []string) {
 	// 启动摘要放在 listen 之后, 这样 -listen :0 时打的是真实端口而不是 ":0".
 	log.Printf("connect: starting (id=%s, peer=%s, listen=%s, proto=%s, bandwidth=%dMbps, brokers=%s, on_demand=%v)",
 		cfg.id, cfg.peer, actualListen, cfg.effectiveProto(), cfg.bandwidthMbps, strings.Join(cfg.brokers, ","), cfg.onDemand)
-	portStr := portOf(actualListen)
-	tipStr := fmt.Sprintf("代理测试: curl -x http://127.0.0.1:%s -I https://www.google.com", portStr)
-	if portStr == "22" || portStr == "2222" {
-		tipStr = fmt.Sprintf("SSH 命令: ssh -p %s user@127.0.0.1", portStr)
+	if ep, perr := parseEndpoint("listen", cfg.listen); perr == nil && ep.isIPC() {
+		log.Printf("connect: listening on %s (提示: 本地 IPC 端点已就绪)", actualListen)
+	} else {
+		portStr := portOf(actualListen)
+		tipStr := fmt.Sprintf("代理测试: curl -x http://127.0.0.1:%s -I https://www.google.com", portStr)
+		if portStr == "22" || portStr == "2222" {
+			tipStr = fmt.Sprintf("SSH 命令: ssh -p %s user@127.0.0.1", portStr)
+		}
+		log.Printf("connect: listening on %s (提示: %s)", actualListen, tipStr)
 	}
-	log.Printf("connect: listening on %s (提示: %s)", actualListen, tipStr)
 
 	stop := make(chan struct{})
 	var stopOnce sync.Once
@@ -1396,12 +1405,12 @@ func runConnect(args []string) {
 			default:
 			}
 			if len(connCh) == 0 {
-				log.Printf("connect: on-demand mode idle, waiting for local TCP connection on %s...", cfg.listen)
+				log.Printf("connect: on-demand mode idle, waiting for local connection on %s...", cfg.listen)
 				select {
 				case <-stop:
 					return
 				case <-wakeCh:
-					log.Printf("connect: local TCP connection arrived, waking up tunnel...")
+					log.Printf("connect: local connection arrived, waking up tunnel...")
 				}
 			}
 		}
@@ -1477,25 +1486,11 @@ func portOf(addr string) string {
 	return p
 }
 
-// validateEndpoint 校验 host:port 形式的端点. 端口允许为 0 (由内核分配),
-// 但主机部分必须可解析、端口必须在 1..65535 或为 0.
+// validateEndpoint 校验端点. 只按地址本身推断: host:port 走 TCP (端口允许为 0,
+// 由内核分配), 其余按平台 IPC 规则校验 (Unix socket 路径 / Windows 命名管道).
 func validateEndpoint(flagName, addr string) error {
-	example := "127.0.0.1:22"
-	if flagName == "listen" {
-		example = "127.0.0.1:2222"
-	}
-	host, port, err := net.SplitHostPort(addr)
-	if err != nil {
-		return fmt.Errorf("invalid -%s %q: expected host:port, e.g. %s", flagName, addr, example)
-	}
-	p, err := strconv.Atoi(port)
-	if err != nil || p < 0 || p > 65535 {
-		return fmt.Errorf("invalid -%s %q: port must be 0-65535, got %q", flagName, addr, port)
-	}
-	if host == "" && flagName == "target" {
-		return fmt.Errorf("invalid -%s %q: host must not be empty", flagName, addr)
-	}
-	return nil
+	_, err := parseEndpoint(flagName, addr)
+	return err
 }
 
 type tunnelSess struct {
