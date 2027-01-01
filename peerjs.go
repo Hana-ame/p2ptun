@@ -344,18 +344,54 @@ func (sc *signalingClient) send(typ, dst string, payload interface{}) error {
 
 // sendSignal sends OFFER / ANSWER / CANDIDATE / LEAVE with a pjSignal payload.
 func (sc *signalingClient) sendSignal(typ, dst string, sig pjSignal) error {
-	return sc.send(typ, dst, sig)
+	return sc.send(typ, dst, signalPayload(typ, sig))
 }
 
-// sendLeave 主动通知对端会话结束, 便于对端立即释放 PeerConnection
-func (sc *signalingClient) sendLeave(dst, connID string) {
-	if dst == "" {
-		return
+// signalPayload 把 pjSignal 裁剪成 PeerJS 云端能接受的最小字段集。
+// 0.peerjs.com 对每种信令消息的 payload 做严格校验：多出该消息类型不该有的字段
+// （例如 OFFER 里带空 candidate、ANSWER 里带 label/reliable/serialization、
+// CANDIDATE 里带空 sdp）时，服务器会直接以 websocket close 1008 (policy violation)
+// 断开整条连接。字段集对齐 peerjs 1.5.5 浏览器客户端：
+//
+//	OFFER:     sdp, type, connectionId, metadata, label, reliable, serialization
+//	ANSWER:    sdp, type, connectionId
+//	CANDIDATE: candidate, type, connectionId
+func signalPayload(typ string, sig pjSignal) interface{} {
+	switch typ {
+	case pjOffer:
+		m := map[string]interface{}{
+			"sdp":          sig.SDP,
+			"type":         sig.Type,
+			"connectionId": sig.ConnectionID,
+			"metadata":     sig.Metadata,
+		}
+		if sig.Type == "data" {
+			reliable := sig.Reliable != nil && *sig.Reliable
+			m["label"] = sig.Label
+			m["reliable"] = reliable
+			m["serialization"] = sig.Serialization
+		}
+		return m
+	case pjAnswer:
+		return map[string]interface{}{
+			"sdp":          sig.SDP,
+			"type":         sig.Type,
+			"connectionId": sig.ConnectionID,
+		}
+	case pjCandidate:
+		return map[string]interface{}{
+			"candidate":    sig.Candidate,
+			"type":         sig.Type,
+			"connectionId": sig.ConnectionID,
+		}
 	}
-	_ = sc.sendSignal(pjLeave, dst, pjSignal{
-		Type:         "data",
-		ConnectionID: connID,
-	})
+	return sig
+}
+
+// sendLeave 原意是主动通知对端会话结束。PeerJS 公共信令收到 LEAVE 后会以 1008
+// (policy violation) 关闭发送方连接（peerjs 1.5.5 浏览器客户端也从不发送 LEAVE，
+// 只在收到时处理），所以这里不再真正发送，对端靠 PeerConnection 状态自行释放。
+func (sc *signalingClient) sendLeave(dst, connID string) {
 }
 
 func (sc *signalingClient) isClosed() bool {
