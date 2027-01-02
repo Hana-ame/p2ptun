@@ -71,7 +71,7 @@ P2P TCP 隧道：把任何 TCP 服务（SSH / RDP / HTTP / 数据库）从一台
 输出类似：
 
 ```
-2024/01/01 12:00:00 p2ptun 0.5.2 starting (active DNS: 223.5.5.5, 119.29.29.29)
+2024/01/01 12:00:00 p2ptun 0.5.2 starting (DNS: system resolver)
 2024/01/01 12:00:00 expose: peer id = mytunnel-us1a2b3c4
 2024/01/01 12:00:00 signaling: connected to wss://0.peerjs.com
 ```
@@ -369,7 +369,7 @@ CGO_ENABLED=0 go build -o p2ptun .
 ```
 p2ptun (connect): pid=48213 (pidfile=/home/me/.p2ptun/connect.pid)
 --- 最近运行日志 (Recent logs) ---
-2024/01/01 12:00:00 p2ptun 0.5.2 starting (active DNS: 223.5.5.5)
+2024/01/01 12:00:00 p2ptun 0.5.2 starting (DNS: system resolver)
 2024/01/01 12:00:00 signaling: connected to wss://0.peerjs.com
 2024/01/01 12:00:01 native udp: hole punch ok
 2024/01/01 12:00:01 transport: hy2 ready (brutal 50 mbps)

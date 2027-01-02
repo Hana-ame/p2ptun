@@ -1,6 +1,6 @@
 # 故障排查 (v0.5.2)
 
-日志第一行会打印 `p2ptun 0.5.2 starting (active DNS: ...)`。也可随时通过 `p2ptun status` 查看当前守护进程状态、RTT、重连次数和最近错误。
+日志第一行会打印 `p2ptun 0.5.2 starting (DNS: system resolver)`（Termux 或显式设置 `P2PTUN_DNS` 时打印 `active DNS: ...`）。也可随时通过 `p2ptun status` 查看当前守护进程状态、RTT、重连次数和最近错误。
 
 ## 1. 常驻运行与状态检查
 

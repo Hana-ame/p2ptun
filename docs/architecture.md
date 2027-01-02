@@ -223,7 +223,7 @@ Client (connect)                     Signaling (PeerJS)                  Server 
 
 ### 7.1 真实 DNS 延迟探测与 UDP/TCP 53 自动切换
 * **传统缺陷**：Go 标库 `net.Dial("udp", "8.8.8.8:53")` 不发真实报文即可返回成功，导致部分屏蔽 UDP 53 的防火墙下程序假死。
-* **p2ptun 机制**：启动时对内置 DNS 池（包括本地配置、阿里 DNS、腾讯 DNS、Google DNS、Cloudflare DNS）并发发送真实的 DNS 探测查询包，按实测 RTT 排序。若检测到当前网络封死 UDP 53，底层解析器**自动秒级无缝回退至 TCP 53 模式**。
+* **p2ptun 机制**：默认使用系统 DNS（不覆盖 `net.DefaultResolver`）；只有显式设置 `P2PTUN_DNS` 或运行在 Termux/Android（无 `/etc/resolv.conf`）时才启用内置 DNS 池：启动时对内置 DNS 池（包括本地配置、阿里 DNS、腾讯 DNS、Google DNS、Cloudflare DNS）并发发送真实的 DNS 探测查询包，按实测 RTT 排序。若检测到当前网络封死 UDP 53，底层解析器**自动秒级无缝回退至 TCP 53 模式**。
 
 ### 7.2 动态网卡 IP 监听（Wi-Fi / 4G 毫秒级自愈）
 * 后台协程（`watchNetworkChanges`）持续监测本机路由表与非回环 IP。

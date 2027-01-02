@@ -124,7 +124,7 @@ func (s *runtimeStats) snapshot() statusSnapshot {
 		BytesTx:       s.bytesTx.Load(),
 		BytesRx:       s.bytesRx.Load(),
 		LastRTTMs:     s.lastRTTMs.Load(),
-		DNSServers:    strings.Join(getActiveDNS(), ","),
+		DNSServers:    dnsServersLabel(),
 		LastError:     lastErr,
 	}
 }

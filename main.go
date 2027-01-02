@@ -43,10 +43,10 @@ func main() {
 	}
 	switch os.Args[1] {
 	case "expose":
-		log.Printf("p2ptun %s starting (active DNS: %s)", version, strings.Join(getActiveDNS(), ", "))
+		log.Printf("p2ptun %s starting (%s)", version, dnsSummary())
 		runExpose(os.Args[2:])
 	case "connect":
-		log.Printf("p2ptun %s starting (active DNS: %s)", version, strings.Join(getActiveDNS(), ", "))
+		log.Printf("p2ptun %s starting (%s)", version, dnsSummary())
 		runConnect(os.Args[2:])
 	case "status":
 		runStatusCmd(os.Args[2:])

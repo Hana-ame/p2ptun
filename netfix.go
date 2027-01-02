@@ -1,8 +1,9 @@
 package main
 
-// netfix 解决 Termux/Android 与复杂网络环境的常见坑:
-//   1. Termux 没有 /etc/resolv.conf, Go 纯解析器默认走 [::1]:53 会 connection refused
-//      → 内置多公共 DNS + 自动解析 /etc/resolv.conf + 真实 DNS 探测排序 + UDP/TCP 自动切换。
+// netfix 解决 Termux/Android 与复杂网络环境的常见坑（默认不碰系统 DNS）:
+//   1. 默认使用系统 DNS（不覆盖 net.DefaultResolver）。只有显式设置 P2PTUN_DNS、或处于
+//      Termux/Android（没有 /etc/resolv.conf, Go 纯解析器默认走 [::1]:53 会 connection refused）
+//      时，才启用内置多公共 DNS + 自动解析 /etc/resolv.conf + 真实 DNS 探测排序 + UDP/TCP 自动切换。
 //   2. 原版 bug 修复: Go 的 net.Dial("udp", dns) 只在本地建 socket 不发包, 永远返回 nil,
 //      导致原版 dnsServers[1..] 和 TCP 53 回退完全是死代码!
 //      新版通过探测排序 + 连续重试时自动轮询下一 DNS 及切换 TCP 53 真正实现多 DNS 容灾。
@@ -20,6 +21,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"runtime"
 	"sort"
 	"strings"
 	"sync"
@@ -29,7 +31,7 @@ import (
 	"github.com/gorilla/websocket"
 )
 
-// dnsServers 公共 DNS 列表, 依次尝试; 可用 P2PTUN_DNS 覆盖 (csv)。
+// dnsServers 内置公共 DNS 列表, 仅在 customDNSActive 时使用; 可用 P2PTUN_DNS 覆盖 (csv)。
 var dnsServers = []string{
 	"223.5.5.5:53",
 	"119.29.29.29:53",
@@ -37,6 +39,10 @@ var dnsServers = []string{
 	"8.8.8.8:53",
 	"1.1.1.1:53",
 }
+
+// customDNSActive 为 false 时所有解析都走系统 DNS（不覆盖 net.DefaultResolver）。
+// 只有显式 P2PTUN_DNS 或 Termux/Android 环境才置为 true 启用内置 DNS 列表。
+var customDNSActive bool
 
 var (
 	ambientProxy     string // 启动前环境中存在的代理 URL (用于直连信令失败时可选回退)
@@ -66,11 +72,15 @@ func init() {
 		}
 	}
 
-	if v := os.Getenv("P2PTUN_DNS"); v != "" {
-		if custom := parseDNSList(v); len(custom) > 0 {
+	explicitDNS := os.Getenv("P2PTUN_DNS") != ""
+	termux := runtime.GOOS == "android" || strings.Contains(os.Getenv("PREFIX"), "com.termux")
+	customDNSActive = explicitDNS || termux
+
+	if explicitDNS {
+		if custom := parseDNSList(os.Getenv("P2PTUN_DNS")); len(custom) > 0 {
 			dnsServers = custom
 		}
-	} else {
+	} else if termux {
 		// 若系统 /etc/resolv.conf 存在有效非回环 DNS, 追加进候选列表
 		sysDNS := readResolvConf("/etc/resolv.conf")
 		if len(sysDNS) > 0 {
@@ -395,9 +405,14 @@ func waitFirstDNSProbe(max time.Duration) {
 	}
 }
 
-// applyNetFix 全局固定解析器, 覆盖 net.Dialer / pion(ICE/STUN 域名解析), 并异步探测最优 DNS。
+// applyNetFix 清理环境代理并修复 Termux CA。
+// 默认不动 net.DefaultResolver（使用系统 DNS）；只有启用内置 DNS 时才全局固定解析器并探测最优 DNS。
 func applyNetFix() {
 	clearProxyEnv()
+	if !customDNSActive {
+		firstDNSProbeDoneOnce.Do(func() { close(firstDNSProbeDone) })
+		return
+	}
 	net.DefaultResolver = netResolver()
 	go func() {
 		probeDNSServers(1500 * time.Millisecond)
@@ -405,12 +420,30 @@ func applyNetFix() {
 	}()
 }
 
-// wsDialerWithProxy 返回带固定 DNS + Termux CA + 可选代理的 gorilla websocket dialer。
+// dnsSummary 返回启动日志用的 DNS 模式描述。
+func dnsSummary() string {
+	if customDNSActive {
+		return "active DNS: " + strings.Join(getActiveDNS(), ", ")
+	}
+	return "DNS: system resolver"
+}
+
+// dnsServersLabel 返回状态面板用的 DNS 字段。
+func dnsServersLabel() string {
+	if customDNSActive {
+		return strings.Join(getActiveDNS(), ",")
+	}
+	return "system"
+}
+
+// wsDialerWithProxy 返回带 Termux CA + 可选代理的 gorilla websocket dialer（默认用系统 DNS）。
 func wsDialerWithProxy(proxyStr string) *websocket.Dialer {
 	netDialer := &net.Dialer{
 		Timeout:   10 * time.Second,
 		KeepAlive: 15 * time.Second,
-		Resolver:  netResolver(),
+	}
+	if customDNSActive {
+		netDialer.Resolver = netResolver()
 	}
 	d := &websocket.Dialer{
 		HandshakeTimeout: 15 * time.Second,
