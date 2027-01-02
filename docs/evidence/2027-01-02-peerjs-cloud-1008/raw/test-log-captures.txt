@@ -1,0 +1,413 @@
+# p2ptun — 2027-01-02 端到端测试：调试会话中抓取的原始终端输出汇编
+# 说明：各节为当时通过 PowerShell / SSH 抓取的原始 stdout，原样保存（仅去除外层命令回显与包裹）。
+# 本机侧完整日志见 logs/p2ptun-connect-2027-01-02.txt；实例 expose 日志仅抓到片段，见 logs/p2ptun-expose-excerpts.txt。
+
+===== [01] 本机换成 main@515a618 构建的 exe 并重启 connect（日志显示 03:14:24 启动） =====
+p2ptun: stopped pid=32556 (C:\Users\lumin\.p2ptun\p2ptun-connect.pid)
+
+local exe sha256: c5e8c5601b2e589a32ab8d75cd5a99d259bccb20ffec046ca803c26c6624a411
+2027/01/02 03:14:24.100131 p2ptun 0.5.2 starting (active DNS: 223.5.5.5:53, 119.29.29.29:53, 114.114.114.114:53, 8.8.8.8:53, 1.1.1.1:53)
+p2ptun connect daemon started (pid=14948, pidfile=C:\Users\lumin\.p2ptun\p2ptun-connect.pid, logfile=C:\Users\lumin\.p2ptun\p2ptun-connect.log)
+
+--- connect log tail ---
+2027/01/02 03:14:14.543775 connect: pc state=closed (conn=p2p-0959aca9b03a)
+2027/01/02 03:14:14.543775 connect: peer id taken, rotated client id to phone-d2b5642e
+2027/01/02 03:14:15.349520 connect: signaling connected (wss://0.peerjs.com), calling peer lumin-nmb1-10089 (conn=p2p-88dd3bc564ae)...
+2027/01/02 03:14:15.565460 connect: signaling closed before P2P ready: websocket: close 1008 (policy violation)
+2027/01/02 03:14:19.458691 connect: pc state=closed (conn=p2p-88dd3bc564ae)
+2027/01/02 03:14:19.458691 connect: session ended: session over (retry in 1s)
+2027/01/02 03:14:21.034148 connect: pc state=closed (conn=p2p-df76303a6aa1)
+2027/01/02 03:14:21.034148 connect: peer id taken, rotated client id to phone-69f24a32
+2027/01/02 03:14:24.209685 connect: starting (id=phone-3acf15ff, peer=lumin-nmb1-10089, listen=127.0.0.1:2222, proto=hy2, bandwidth=50Mbps, brokers=wss://0.peerjs.com,wss://1.peerjs.com, on_demand=false)
+2027/01/02 03:14:24.209685 connect: listening on 127.0.0.1:2222 (提示: SSH 命令: ssh -p 2222 user@127.0.0.1)
+2027/01/02 03:14:24.364510 status server listening on http://127.0.0.1:18222/status
+2027/01/02 03:14:25.204000 connect: signaling connected (wss://0.peerjs.com), calling peer lumin-nmb1-10089 (conn=p2p-c2049a42706a)...
+
+===== [02] AutoDL 实例换成同一构建并重启 expose（03:14:56 启动） =====
+p2ptun: stopped pid=1470 (/root/.p2ptun/p2ptun-expose.pid)
+8e9fb2e45fbec2bb47b60e02c0132ae1e1052a50de4373a3567d805d19196278  p2ptun
+2027/01/02 03:14:56.432781 p2ptun 0.5.2 starting (active DNS: 114.114.114.114:53, 8.8.8.8:53, 119.29.29.29:53, 223.5.5.5:53, 180.76.76.76:53, 1.2.4.8:53, 117.50.11.11:53, 1.1.1.1:53)
+p2ptun expose daemon started (pid=2368, pidfile=/root/.p2ptun/p2ptun-expose.pid, logfile=/root/.p2ptun/p2ptun-expose.log)
+{
+  "version": "0.5.2",
+  "pid": 2368,
+  "mode": "expose",
+  "peer_id": "lumin-nmb1-10089",
+  "endpoint": "127.0.0.1:22",
+  "proto": "hy2",
+  "broker": "",
+  "uptime_sec": 2,
+  "uptime": "2s",
+  "signaling_up": false,
+  "active_peers": 0,
+  "active_streams": 0,
+  "reconnects": 1,
+  "bytes_tx": 0,
+  "bytes_rx": 0,
+  "last_rtt_ms": 0,
+  "dns_servers": "1.1.1.1:53,117.50.11.11:53,223.5.5.5:53,114.114.114.114:53,1.2.4.8:53,180.76.76.76:53,119.29.29.29:53,8.8.8.8:53",
+  "last_error": "peer id already taken on signaling server: ID-TAKEN  (03:14:57)"
+}
+
+===== [03] 替换后等待 25s：本地日志首次出现 received answer / pc state=connecting，expose 侧 incoming offer =====
+=== local connect log tail ===
+2027/01/02 03:14:24.364510 status server listening on http://127.0.0.1:18222/status
+2027/01/02 03:14:25.204000 connect: signaling connected (wss://0.peerjs.com), calling peer lumin-nmb1-10089 (conn=p2p-c2049a42706a)...
+2027/01/02 03:14:44.366388 connect: tunnel not ready after 20s (pc=new), restarting session
+2027/01/02 03:14:44.366482 connect: signaling closed before P2P ready: read tcp 127.0.0.1:63194->127.0.0.1:18080: use of closed network connection
+2027/01/02 03:14:44.367589 connect: pc state=closed (conn=p2p-c2049a42706a)
+2027/01/02 03:14:44.367589 connect: session ended: session over (retry in 1s)
+2027/01/02 03:14:46.168352 connect: signaling connected (wss://0.peerjs.com), calling peer lumin-nmb1-10089 (conn=p2p-57626f6862b6)...
+2027/01/02 03:15:05.369506 connect: tunnel not ready after 20s (pc=new), restarting session
+2027/01/02 03:15:05.369506 connect: signaling closed before P2P ready: read tcp 127.0.0.1:63283->127.0.0.1:18080: use of closed network connection
+2027/01/02 03:15:05.370681 connect: pc state=closed (conn=p2p-57626f6862b6)
+2027/01/02 03:15:05.370681 connect: session ended: session over (retry in 2.1s)
+2027/01/02 03:15:08.249426 connect: signaling connected (wss://0.peerjs.com), calling peer lumin-nmb1-10089 (conn=p2p-13df453dd8b6)...
+2027/01/02 03:15:13.112522 connect: received answer from lumin-nmb1-10089 (conn=p2p-13df453dd8b6)
+2027/01/02 03:15:13.113147 connect: pc state=connecting (conn=p2p-13df453dd8b6)
+=== instance status/log tail ===
+{
+  "version": "0.5.2",
+  "pid": 2368,
+  "mode": "expose",
+  "peer_id": "lumin-nmb1-10089",
+  "endpoint": "127.0.0.1:22",
+  "proto": "hy2",
+  "broker": "wss://0.peerjs.com",
+  "uptime_sec": 33,
+  "uptime": "33s",
+  "signaling_up": true,
+  "active_peers": 1,
+  "active_streams": 0,
+  "reconnects": 2,
+  "bytes_tx": 0,
+  "bytes_rx": 0,
+  "last_rtt_ms": 0,
+  "dns_servers": "1.1.1.1:53,117.50.11.11:53,223.5.5.5:53,114.114.114.114:53,1.2.4.8:53,180.76.76.76:53,119.29.29.29:53,8.8.8.8:53",
+  "last_error": "peer id already taken on signaling server: ID-TAKEN  (03:15:06)"
+}
+
+----
+2027/01/02 03:14:37.504284 expose: signaling disconnected: websocket: close 1008 (policy violation) (reconnecting in 1s...)
+2027/01/02 03:14:39.424221 expose: signaling disconnected: peer id already taken on signaling server: ID-TAKEN  (reconnecting in 17.4s...)
+2027/01/02 03:14:54.912303 expose: received interrupt, shutting down gracefully...
+2027/01/02 03:14:54.912893 expose: [phone-3acf15ff/p2p-c2049a42706a] pc state=closed
+2027/01/02 03:14:56.636727 status server listening on http://127.0.0.1:18222/status
+2027/01/02 03:14:56.636785 expose: starting (id=lumin-nmb1-10089, target=127.0.0.1:22, proto=hy2, bandwidth=50Mbps, broker=wss://0.peerjs.com,wss://1.peerjs.com, max_peers=16)
+2027/01/02 03:14:57.688201 expose: signaling disconnected: peer id already taken on signaling server: ID-TAKEN  (reconnecting in 8.6s...)
+2027/01/02 03:15:06.960948 expose: signaling disconnected: peer id already taken on signaling server: ID-TAKEN  (reconnecting in 16.6s...)
+2027/01/02 03:15:24.750349 expose: signaling connected (id=lumin-nmb1-10089, broker=wss://0.peerjs.com)
+2027/01/02 03:15:24.750402 expose: 提示 (client connect command) ➔ p2ptun connect lumin-nmb1-10089 -secret <SECRET> -listen 127.0.0.1:22 -proto hy2 -bandwidth 50
+2027/01/02 03:15:24.751984 expose: incoming offer from phone-3acf15ff (conn=p2p-13df453dd8b6, peers=1)
+2027/01/02 03:15:24.753338 expose: [phone-3acf15ff/p2p-13df453dd8b6] pc state=connecting
+
+===== [04] 再等 8s：pc=connecting 满 20s 超时重启，expose 侧日志 =====
+=== local connect log tail ===
+2027/01/02 03:14:46.168352 connect: signaling connected (wss://0.peerjs.com), calling peer lumin-nmb1-10089 (conn=p2p-57626f6862b6)...
+2027/01/02 03:15:05.369506 connect: tunnel not ready after 20s (pc=new), restarting session
+2027/01/02 03:15:05.369506 connect: signaling closed before P2P ready: read tcp 127.0.0.1:63283->127.0.0.1:18080: use of closed network connection
+2027/01/02 03:15:05.370681 connect: pc state=closed (conn=p2p-57626f6862b6)
+2027/01/02 03:15:05.370681 connect: session ended: session over (retry in 2.1s)
+2027/01/02 03:15:08.249426 connect: signaling connected (wss://0.peerjs.com), calling peer lumin-nmb1-10089 (conn=p2p-13df453dd8b6)...
+2027/01/02 03:15:13.112522 connect: received answer from lumin-nmb1-10089 (conn=p2p-13df453dd8b6)
+2027/01/02 03:15:13.113147 connect: pc state=connecting (conn=p2p-13df453dd8b6)
+2027/01/02 03:15:27.465384 connect: tunnel not ready after 20s (pc=connecting), restarting session
+2027/01/02 03:15:27.465499 connect: signaling closed before P2P ready: read tcp 127.0.0.1:63343->127.0.0.1:18080: use of closed network connection
+2027/01/02 03:15:27.467129 connect: pc state=closed (conn=p2p-13df453dd8b6)
+2027/01/02 03:15:27.467129 connect: session ended: session over (retry in 4.4s)
+=== local status ===
+{
+  "version": "0.5.2",
+  "pid": 14948,
+  "mode": "connect",
+  "peer_id": "phone-3acf15ff",
+  "remote_peer": "lumin-nmb1-10089",
+  "endpoint": "127.0.0.1:2222",
+  "proto": "hy2",
+  "broker": "wss://0.peerjs.com",
+  "uptime_sec": 68,
+  "uptime": "1m8s",
+  "signaling_up": false,
+  "active_peers": 0,
+  "active_streams": 0,
+  "reconnects": 3,
+  "bytes_tx": 0,
+  "bytes_rx": 0,
+  "last_rtt_ms": 0,
+  "dns_servers": "223.5.5.5:53,119.29.29.29:53,114.114.114.114:53,8.8.8.8:53,1.1.1.1:53",
+  "last_error": "session over (03:15:27)"
+}
+
+=== instance log tail ===
+2027/01/02 03:14:54.912303 expose: received interrupt, shutting down gracefully...
+2027/01/02 03:14:54.912893 expose: [phone-3acf15ff/p2p-c2049a42706a] pc state=closed
+2027/01/02 03:14:56.636727 status server listening on http://127.0.0.1:18222/status
+2027/01/02 03:14:56.636785 expose: starting (id=lumin-nmb1-10089, target=127.0.0.1:22, proto=hy2, bandwidth=50Mbps, broker=wss://0.peerjs.com,wss://1.peerjs.com, max_peers=16)
+2027/01/02 03:14:57.688201 expose: signaling disconnected: peer id already taken on signaling server: ID-TAKEN  (reconnecting in 8.6s...)
+2027/01/02 03:15:06.960948 expose: signaling disconnected: peer id already taken on signaling server: ID-TAKEN  (reconnecting in 16.6s...)
+2027/01/02 03:15:24.750349 expose: signaling connected (id=lumin-nmb1-10089, broker=wss://0.peerjs.com)
+2027/01/02 03:15:24.750402 expose: 提示 (client connect command) ➔ p2ptun connect lumin-nmb1-10089 -secret <SECRET> -listen 127.0.0.1:22 -proto hy2 -bandwidth 50
+2027/01/02 03:15:24.751984 expose: incoming offer from phone-3acf15ff (conn=p2p-13df453dd8b6, peers=1)
+2027/01/02 03:15:24.753338 expose: [phone-3acf15ff/p2p-13df453dd8b6] pc state=connecting
+
+===== [05] 本机与实例日志尾部（换二进制前最后的 1008 与替换后首段） =====
+=== local connect log: last 40 lines around session ===
+2027/01/02 03:14:14.543775 connect: peer id taken, rotated client id to phone-d2b5642e
+2027/01/02 03:14:15.349520 connect: signaling connected (wss://0.peerjs.com), calling peer lumin-nmb1-10089 (conn=p2p-88dd3bc564ae)...
+2027/01/02 03:14:15.565460 connect: signaling closed before P2P ready: websocket: close 1008 (policy violation)
+2027/01/02 03:14:19.458691 connect: pc state=closed (conn=p2p-88dd3bc564ae)
+2027/01/02 03:14:19.458691 connect: session ended: session over (retry in 1s)
+2027/01/02 03:14:21.034148 connect: pc state=closed (conn=p2p-df76303a6aa1)
+2027/01/02 03:14:21.034148 connect: peer id taken, rotated client id to phone-69f24a32
+2027/01/02 03:14:24.209685 connect: starting (id=phone-3acf15ff, peer=lumin-nmb1-10089, listen=127.0.0.1:2222, proto=hy2, bandwidth=50Mbps, brokers=wss://0.peerjs.com,wss://1.peerjs.com, on_demand=false)
+2027/01/02 03:14:24.209685 connect: listening on 127.0.0.1:2222 (提示: SSH 命令: ssh -p 2222 user@127.0.0.1)
+2027/01/02 03:14:24.364510 status server listening on http://127.0.0.1:18222/status
+2027/01/02 03:14:25.204000 connect: signaling connected (wss://0.peerjs.com), calling peer lumin-nmb1-10089 (conn=p2p-c2049a42706a)...
+2027/01/02 03:14:44.366388 connect: tunnel not ready after 20s (pc=new), restarting session
+2027/01/02 03:14:44.366482 connect: signaling closed before P2P ready: read tcp 127.0.0.1:63194->127.0.0.1:18080: use of closed network connection
+2027/01/02 03:14:44.367589 connect: pc state=closed (conn=p2p-c2049a42706a)
+2027/01/02 03:14:44.367589 connect: session ended: session over (retry in 1s)
+2027/01/02 03:14:46.168352 connect: signaling connected (wss://0.peerjs.com), calling peer lumin-nmb1-10089 (conn=p2p-57626f6862b6)...
+2027/01/02 03:15:05.369506 connect: tunnel not ready after 20s (pc=new), restarting session
+2027/01/02 03:15:05.369506 connect: signaling closed before P2P ready: read tcp 127.0.0.1:63283->127.0.0.1:18080: use of closed network connection
+2027/01/02 03:15:05.370681 connect: pc state=closed (conn=p2p-57626f6862b6)
+2027/01/02 03:15:05.370681 connect: session ended: session over (retry in 2.1s)
+2027/01/02 03:15:08.249426 connect: signaling connected (wss://0.peerjs.com), calling peer lumin-nmb1-10089 (conn=p2p-13df453dd8b6)...
+2027/01/02 03:15:13.112522 connect: received answer from lumin-nmb1-10089 (conn=p2p-13df453dd8b6)
+2027/01/02 03:15:13.113147 connect: pc state=connecting (conn=p2p-13df453dd8b6)
+2027/01/02 03:15:27.465384 connect: tunnel not ready after 20s (pc=connecting), restarting session
+2027/01/02 03:15:27.465499 connect: signaling closed before P2P ready: read tcp 127.0.0.1:63343->127.0.0.1:18080: use of closed network connection
+2027/01/02 03:15:27.467129 connect: pc state=closed (conn=p2p-13df453dd8b6)
+2027/01/02 03:15:27.467129 connect: session ended: session over (retry in 4.4s)
+2027/01/02 03:15:32.704634 connect: signaling connected (wss://0.peerjs.com), calling peer lumin-nmb1-10089 (conn=p2p-c5bb4085c193)...
+2027/01/02 03:15:33.150947 connect: received answer from lumin-nmb1-10089 (conn=p2p-c5bb4085c193)
+2027/01/02 03:15:33.150947 connect: pc state=connecting (conn=p2p-c5bb4085c193)
+=== instance expose log: last 25 ===
+2027/01/02 02:47:48.221490 expose: 提示 (client connect command) ➔ p2ptun connect lumin-nmb1-10089 -secret <SECRET> -listen 127.0.0.1:22 -proto hy2 -bandwidth 50
+2027/01/02 03:00:22.853239 expose: rejected call from rawtest-bgjabfhx2h: bad secret
+2027/01/02 03:00:23.073946 expose: signaling disconnected: websocket: close 1008 (policy violation) (reconnecting in 1s...)
+2027/01/02 03:00:25.009132 expose: signaling disconnected: peer id already taken on signaling server: ID-TAKEN  (reconnecting in 18.7s...)
+2027/01/02 03:00:44.843540 expose: signaling disconnected: peer id already taken on signaling server: ID-TAKEN  (reconnecting in 24.4s...)
+2027/01/02 03:01:10.183322 expose: signaling connected (id=lumin-nmb1-10089, broker=wss://0.peerjs.com)
+2027/01/02 03:01:10.183381 expose: 提示 (client connect command) ➔ p2ptun connect lumin-nmb1-10089 -secret <SECRET> -listen 127.0.0.1:22 -proto hy2 -bandwidth 50
+2027/01/02 03:14:37.281784 expose: incoming offer from phone-3acf15ff (conn=p2p-c2049a42706a, peers=1)
+2027/01/02 03:14:37.282781 expose: [phone-3acf15ff/p2p-c2049a42706a] pc state=connecting
+2027/01/02 03:14:37.504284 expose: signaling disconnected: websocket: close 1008 (policy violation) (reconnecting in 1s...)
+2027/01/02 03:14:39.424221 expose: signaling disconnected: peer id already taken on signaling server: ID-TAKEN  (reconnecting in 17.4s...)
+2027/01/02 03:14:54.912303 expose: received interrupt, shutting down gracefully...
+2027/01/02 03:14:54.912893 expose: [phone-3acf15ff/p2p-c2049a42706a] pc state=closed
+2027/01/02 03:14:56.636727 status server listening on http://127.0.0.1:18222/status
+2027/01/02 03:14:56.636785 expose: starting (id=lumin-nmb1-10089, target=127.0.0.1:22, proto=hy2, bandwidth=50Mbps, broker=wss://0.peerjs.com,wss://1.peerjs.com, max_peers=16)
+2027/01/02 03:14:57.688201 expose: signaling disconnected: peer id already taken on signaling server: ID-TAKEN  (reconnecting in 8.6s...)
+2027/01/02 03:15:06.960948 expose: signaling disconnected: peer id already taken on signaling server: ID-TAKEN  (reconnecting in 16.6s...)
+2027/01/02 03:15:24.750349 expose: signaling connected (id=lumin-nmb1-10089, broker=wss://0.peerjs.com)
+2027/01/02 03:15:24.750402 expose: 提示 (client connect command) ➔ p2ptun connect lumin-nmb1-10089 -secret <SECRET> -listen 127.0.0.1:22 -proto hy2 -bandwidth 50
+2027/01/02 03:15:24.751984 expose: incoming offer from phone-3acf15ff (conn=p2p-13df453dd8b6, peers=1)
+2027/01/02 03:15:24.753338 expose: [phone-3acf15ff/p2p-13df453dd8b6] pc state=connecting
+2027/01/02 03:15:44.791357 expose: replacing existing session for phone-3acf15ff (phone-3acf15ff/p2p-13df453dd8b6)
+2027/01/02 03:15:44.791850 expose: [phone-3acf15ff/p2p-13df453dd8b6] pc state=closed
+2027/01/02 03:15:44.792980 expose: incoming offer from phone-3acf15ff (conn=p2p-c5bb4085c193, peers=1)
+2027/01/02 03:15:44.794113 expose: [phone-3acf15ff/p2p-c5bb4085c193] pc state=connecting
+
+===== [06] 03:16–03:17：expose 侧 datachannel not opened within 25s，本地继续 received answer =====
+=== local connect log tail now ===
+2027/01/02 03:14:44.367589 connect: pc state=closed (conn=p2p-c2049a42706a)
+2027/01/02 03:14:44.367589 connect: session ended: session over (retry in 1s)
+2027/01/02 03:14:46.168352 connect: signaling connected (wss://0.peerjs.com), calling peer lumin-nmb1-10089 (conn=p2p-57626f6862b6)...
+2027/01/02 03:15:05.369506 connect: tunnel not ready after 20s (pc=new), restarting session
+2027/01/02 03:15:05.369506 connect: signaling closed before P2P ready: read tcp 127.0.0.1:63283->127.0.0.1:18080: use of closed network connection
+2027/01/02 03:15:05.370681 connect: pc state=closed (conn=p2p-57626f6862b6)
+2027/01/02 03:15:05.370681 connect: session ended: session over (retry in 2.1s)
+2027/01/02 03:15:08.249426 connect: signaling connected (wss://0.peerjs.com), calling peer lumin-nmb1-10089 (conn=p2p-13df453dd8b6)...
+2027/01/02 03:15:13.112522 connect: received answer from lumin-nmb1-10089 (conn=p2p-13df453dd8b6)
+2027/01/02 03:15:13.113147 connect: pc state=connecting (conn=p2p-13df453dd8b6)
+2027/01/02 03:15:27.465384 connect: tunnel not ready after 20s (pc=connecting), restarting session
+2027/01/02 03:15:27.465499 connect: signaling closed before P2P ready: read tcp 127.0.0.1:63343->127.0.0.1:18080: use of closed network connection
+2027/01/02 03:15:27.467129 connect: pc state=closed (conn=p2p-13df453dd8b6)
+2027/01/02 03:15:27.467129 connect: session ended: session over (retry in 4.4s)
+2027/01/02 03:15:32.704634 connect: signaling connected (wss://0.peerjs.com), calling peer lumin-nmb1-10089 (conn=p2p-c5bb4085c193)...
+2027/01/02 03:15:33.150947 connect: received answer from lumin-nmb1-10089 (conn=p2p-c5bb4085c193)
+2027/01/02 03:15:33.150947 connect: pc state=connecting (conn=p2p-c5bb4085c193)
+2027/01/02 03:15:51.914460 connect: tunnel not ready after 20s (pc=connecting), restarting session
+2027/01/02 03:15:51.914460 connect: signaling closed before P2P ready: read tcp 127.0.0.1:63397->127.0.0.1:18080: use of closed network connection
+2027/01/02 03:15:51.916292 connect: pc state=closed (conn=p2p-c5bb4085c193)
+2027/01/02 03:15:51.916292 connect: session ended: session over (retry in 9.5s)
+2027/01/02 03:16:02.179682 connect: signaling connected (wss://0.peerjs.com), calling peer lumin-nmb1-10089 (conn=p2p-b981f091b0ec)...
+2027/01/02 03:16:02.632508 connect: received answer from lumin-nmb1-10089 (conn=p2p-b981f091b0ec)
+2027/01/02 03:16:02.632508 connect: pc state=connecting (conn=p2p-b981f091b0ec)
+=== instance log tail now ===
+2027/01/02 03:14:56.636727 status server listening on http://127.0.0.1:18222/status
+2027/01/02 03:14:56.636785 expose: starting (id=lumin-nmb1-10089, target=127.0.0.1:22, proto=hy2, bandwidth=50Mbps, broker=wss://0.peerjs.com,wss://1.peerjs.com, max_peers=16)
+2027/01/02 03:14:57.688201 expose: signaling disconnected: peer id already taken on signaling server: ID-TAKEN  (reconnecting in 8.6s...)
+2027/01/02 03:15:06.960948 expose: signaling disconnected: peer id already taken on signaling server: ID-TAKEN  (reconnecting in 16.6s...)
+2027/01/02 03:15:24.750349 expose: signaling connected (id=lumin-nmb1-10089, broker=wss://0.peerjs.com)
+2027/01/02 03:15:24.750402 expose: 提示 (client connect command) ➔ p2ptun connect lumin-nmb1-10089 -secret <SECRET> -listen 127.0.0.1:22 -proto hy2 -bandwidth 50
+2027/01/02 03:15:24.751984 expose: incoming offer from phone-3acf15ff (conn=p2p-13df453dd8b6, peers=1)
+2027/01/02 03:15:24.753338 expose: [phone-3acf15ff/p2p-13df453dd8b6] pc state=connecting
+2027/01/02 03:15:44.791357 expose: replacing existing session for phone-3acf15ff (phone-3acf15ff/p2p-13df453dd8b6)
+2027/01/02 03:15:44.791850 expose: [phone-3acf15ff/p2p-13df453dd8b6] pc state=closed
+2027/01/02 03:15:44.792980 expose: incoming offer from phone-3acf15ff (conn=p2p-c5bb4085c193, peers=1)
+2027/01/02 03:15:44.794113 expose: [phone-3acf15ff/p2p-c5bb4085c193] pc state=connecting
+2027/01/02 03:16:09.793616 expose: [phone-3acf15ff/p2p-c5bb4085c193] datachannel not opened within 25s (pc=connecting), cleaning up session
+2027/01/02 03:16:09.793979 expose: [phone-3acf15ff/p2p-c5bb4085c193] pc state=closed
+2027/01/02 03:16:14.273469 expose: incoming offer from phone-3acf15ff (conn=p2p-b981f091b0ec, peers=1)
+2027/01/02 03:16:14.274731 expose: [phone-3acf15ff/p2p-b981f091b0ec] pc state=connecting
+
+{
+  "version": "0.5.2",
+  "pid": 2368,
+  "mode": "expose",
+  "peer_id": "lumin-nmb1-10089",
+  "endpoint": "127.0.0.1:22",
+  "proto": "hy2",
+  "broker": "wss://0.peerjs.com",
+  "uptime_sec": 94,
+  "uptime": "1m34s",
+  "signaling_up": true,
+  "active_peers": 1,
+  "active_streams": 0,
+  "reconnects": 2,
+  "bytes_tx": 0,
+  "bytes_rx": 0,
+  "last_rtt_ms": 0,
+  "dns_servers": "1.1.1.
+
+===== [07] 本机 STUN 映射实测（03:17 左右） =====
+=== local STUN test ===
+stun.cloudflare.com:3478 -> mapped 150.211.191.84:2988
+stun.l.google.com:19302 -> mapped 150.211.191.84:2989
+stun.miwifi.com:3478 -> mapped 183.193.27.22:10940
+stun.qq.com:3478 -> timeout
+stun.chat.bilibili.com:3478 -> mapped 150.211.191.84:3007
+
+===== [08] AutoDL 实例 STUN 映射实测 =====
+stun.cloudflare.com:3478 -> 32.9.107.248:51540
+stun.l.google.com:19302 -> 32.9.107.248:51545
+stun.miwifi.com:3478 -> 1.27.207.186:59471
+stun.qq.com:3478 -> TimeoutError: timed out
+stun.chat.bilibili.com:3478 -> 32.9.107.248:51580
+
+===== [09] 清理探针脚本、两端日志尾部 =====
+=== local tail ===
+2027/01/02 03:17:00.066090 connect: pc state=closed (conn=p2p-5c98d7c5a140)
+2027/01/02 03:17:00.066090 connect: session ended: session over (retry in 16.1s)
+2027/01/02 03:17:16.999887 connect: signaling connected (wss://0.peerjs.com), calling peer lumin-nmb1-10089 (conn=p2p-2e57b037a638)...
+2027/01/02 03:17:17.445998 connect: received answer from lumin-nmb1-10089 (conn=p2p-2e57b037a638)
+2027/01/02 03:17:17.445998 connect: pc state=connecting (conn=p2p-2e57b037a638)
+=== instance tail ===
+2027/01/02 03:16:52.962517 expose: [phone-3acf15ff/p2p-5c98d7c5a140] pc state=connecting
+2027/01/02 03:17:17.962188 expose: [phone-3acf15ff/p2p-5c98d7c5a140] datachannel not opened within 25s (pc=connecting), cleaning up session
+2027/01/02 03:17:17.962623 expose: [phone-3acf15ff/p2p-5c98d7c5a140] pc state=closed
+2027/01/02 03:17:29.093560 expose: incoming offer from phone-3acf15ff (conn=p2p-2e57b037a638, peers=1)
+2027/01/02 03:17:29.094778 expose: [phone-3acf15ff/p2p-2e57b037a638] pc state=connecting
+
+SHA256SUMS
+p2ptun
+p2ptun-old-0.6.1
+p2ptun.env
+run.sh
+status.sh
+stop.sh
+
+===== [10] expose 日志 grep：1008 / disconnected / rejected 等行 =====
+=== expose log: 1008 / close / rejected lines ===
+2:2027/01/02 02:45:20.882373 expose: starting (id=lumin-nmb1-10089, target=127.0.0.1:22, proto=hy2, bandwidth=50Mbps, broker=wss://0.peerjs.com,wss://1.peerjs.com, max_peers=16)
+3:2027/01/02 02:45:21.825764 expose: signaling connected (id=lumin-nmb1-10089, broker=wss://0.peerjs.com)
+4:2027/01/02 02:45:21.825830 expose: 提示 (client connect command) ➔ p2ptun connect lumin-nmb1-10089 -secret <SECRET> -listen 127.0.0.1:22 -proto hy2 -bandwidth 50
+7:2027/01/02 02:47:17.502154 expose: starting (id=lumin-nmb1-10089, target=127.0.0.1:22, proto=hy2, bandwidth=50Mbps, broker=wss://0.peerjs.com,wss://1.peerjs.com, max_peers=16)
+8:2027/01/02 02:47:18.491517 expose: signaling connected (id=lumin-nmb1-10089, broker=wss://0.peerjs.com)
+9:2027/01/02 02:47:18.491570 expose: 提示 (client connect command) ➔ p2ptun connect lumin-nmb1-10089 -secret <SECRET> -listen 127.0.0.1:22 -proto hy2 -bandwidth 50
+12:2027/01/02 02:47:47.462025 expose: starting (id=lumin-nmb1-10089, target=127.0.0.1:22, proto=hy2, bandwidth=50Mbps, broker=wss://0.peerjs.com,wss://1.peerjs.com, max_peers=16)
+13:2027/01/02 02:47:48.221434 expose: signaling connected (id=lumin-nmb1-10089, broker=wss://0.peerjs.com)
+14:2027/01/02 02:47:48.221490 expose: 提示 (client connect command) ➔ p2ptun connect lumin-nmb1-10089 -secret <SECRET> -listen 127.0.0.1:22 -proto hy2 -bandwidth 50
+15:2027/01/02 03:00:22.853239 expose: rejected call from rawtest-bgjabfhx2h: bad secret
+16:2027/01/02 03:00:23.073946 expose: signaling disconnected: websocket: close 1008 (policy violation) (reconnecting in 1s...)
+17:2027/01/02 03:00:25.009132 expose: signaling disconnected: peer id already taken on signaling server: ID-TAKEN  (reconnecting in 18.7s...)
+18:2027/01/02 03:00:44.843540 expose: signaling disconnected: peer id already taken on signaling server: ID-TAKEN  (reconnecting in 24.4s...)
+19:2027/01/02 03:01:10.183322 expose: signaling connected (id=lumin-nmb1-10089, broker=wss://0.peerjs.com)
+20:2027/01/02 03:01:10.183381 expose: 提示 (client connect command) ➔ p2ptun connect lumin-nmb1-10089 -secret <SECRET> -listen 127.0.0.1:22 -proto hy2 -bandwidth 50
+23:2027/01/02 03:14:37.504284 expose: signaling disconnected: websocket: close 1008 (policy violation) (reconnecting in 1s...)
+24:2027/01/02 03:14:39.424221 expose: signaling disconnected: peer id already taken on signaling server: ID-TAKEN  (reconnecting in 17.4s...)
+28:2027/01/02 03:14:56.636785 expose: starting (id=lumin-nmb1-10089, target=127.0.0.1:22, proto=hy2, bandwidth=50Mbps, broker=wss://0.peerjs.com,wss://1.peerjs.com, max_peers=16)
+29:2027/01/02 03:14:57.688201 expose: signaling disconnected: peer id already taken on signaling server: ID-TAKEN  (reconnecting in 8.6s...)
+30:2027/01/02 03:15:06.960948 expose: signaling disconnected: peer id already taken on signaling server: ID-TAKEN  (reconnecting in 16.6s...)
+31:2027/01/02 03:15:24.750349 expose: signaling connected (id=lumin-nmb1-10089, broker=wss://0.peerjs.com)
+32:2027/01/02 03:15:24.750402 expose: 提示 (client connect command) ➔ p2ptun connect lumin-nmb1-10089 -secret <SECRET> -listen 127.0.0.1:22 -proto hy2 -bandwidth 50
+
+===== [11] expose 日志 sed 10–27 行 =====
+2027/01/02 02:47:47.074026 expose: received interrupt, shutting down gracefully...
+2027/01/02 02:47:47.461964 status server listening on http://127.0.0.1:18222/status
+2027/01/02 02:47:47.462025 expose: starting (id=lumin-nmb1-10089, target=127.0.0.1:22, proto=hy2, bandwidth=50Mbps, broker=wss://0.peerjs.com,wss://1.peerjs.com, max_peers=16)
+2027/01/02 02:47:48.221434 expose: signaling connected (id=lumin-nmb1-10089, broker=wss://0.peerjs.com)
+2027/01/02 02:47:48.221490 expose: 提示 (client connect command) ➔ p2ptun connect lumin-nmb1-10089 -secret <SECRET> -listen 127.0.0.1:22 -proto hy2 -bandwidth 50
+2027/01/02 03:00:22.853239 expose: rejected call from rawtest-bgjabfhx2h: bad secret
+2027/01/02 03:00:23.073946 expose: signaling disconnected: websocket: close 1008 (policy violation) (reconnecting in 1s...)
+2027/01/02 03:00:25.009132 expose: signaling disconnected: peer id already taken on signaling server: ID-TAKEN  (reconnecting in 18.7s...)
+2027/01/02 03:00:44.843540 expose: signaling disconnected: peer id already taken on signaling server: ID-TAKEN  (reconnecting in 24.4s...)
+2027/01/02 03:01:10.183322 expose: signaling connected (id=lumin-nmb1-10089, broker=wss://0.peerjs.com)
+2027/01/02 03:01:10.183381 expose: 提示 (client connect command) ➔ p2ptun connect lumin-nmb1-10089 -secret <SECRET> -listen 127.0.0.1:22 -proto hy2 -bandwidth 50
+2027/01/02 03:14:37.281784 expose: incoming offer from phone-3acf15ff (conn=p2p-c2049a42706a, peers=1)
+2027/01/02 03:14:37.282781 expose: [phone-3acf15ff/p2p-c2049a42706a] pc state=connecting
+2027/01/02 03:14:37.504284 expose: signaling disconnected: websocket: close 1008 (policy violation) (reconnecting in 1s...)
+2027/01/02 03:14:39.424221 expose: signaling disconnected: peer id already taken on signaling server: ID-TAKEN  (reconnecting in 17.4s...)
+2027/01/02 03:14:54.912303 expose: received interrupt, shutting down gracefully...
+2027/01/02 03:14:54.912893 expose: [phone-3acf15ff/p2p-c2049a42706a] pc state=closed
+2027/01/02 03:14:56.636727 status server listening on http://127.0.0.1:18222/status
+
+===== [12] 本地 connect 日志 03:13–03:14 的 1008 循环 =====
+2027/01/02 03:13:00.062949 connect: pc state=closed (conn=p2p-0e6a0ac43bd8)
+2027/01/02 03:13:00.062949 connect: session ended: session over (retry in 1s)
+2027/01/02 03:13:02.187627 connect: pc state=closed (conn=p2p-e9d236dd6e51)
+2027/01/02 03:13:02.187627 connect: peer id taken, rotated client id to phone-d985d23b
+2027/01/02 03:13:02.977145 connect: signaling connected (wss://0.peerjs.com), calling peer lumin-nmb1-10089 (conn=p2p-88a6446355be)...
+2027/01/02 03:13:03.190391 connect: signaling closed before P2P ready: websocket: close 1008 (policy violation)
+2027/01/02 03:13:07.240519 connect: pc state=closed (conn=p2p-88a6446355be)
+2027/01/02 03:13:07.240519 connect: session ended: session over (retry in 1s)
+2027/01/02 03:13:09.040457 connect: pc state=closed (conn=p2p-6017455f0d02)
+2027/01/02 03:13:09.040457 connect: peer id taken, rotated client id to phone-15ccdc37
+2027/01/02 03:13:10.147174 connect: signaling connected (wss://0.peerjs.com), calling peer lumin-nmb1-10089 (conn=p2p-1f7faa0b0c73)...
+2027/01/02 03:13:10.517495 connect: signaling closed before P2P ready: websocket: close 1008 (policy violation)
+2027/01/02 03:13:14.234619 connect: pc state=closed (conn=p2p-1f7faa0b0c73)
+2027/01/02 03:13:14.234619 connect: session ended: session over (retry in 1s)
+2027/01/02 03:13:16.404356 connect: peer id taken, rotated client id to phone-5343204c
+2027/01/02 03:13:16.404356 connect: pc state=closed (conn=p2p-cb233def7be8)
+2027/01/02 03:13:17.563248 connect: signaling connected (wss://0.peerjs.com), calling peer lumin-nmb1-10089 (conn=p2p-171259dbdd40)...
+2027/01/02 03:13:17.961824 connect: signaling closed before P2P ready: websocket: close 1008 (policy violation)
+2027/01/02 03:13:21.622561 connect: pc state=closed (conn=p2p-171259dbdd40)
+2027/01/02 03:13:21.622561 connect: session ended: session over (retry in 1s)
+2027/01/02 03:13:23.784334 connect: pc state=closed (conn=p2p-5d3769b6ef52)
+2027/01/02 03:13:23.784334 connect: peer id taken, rotated client id to phone-9af3fdbd
+2027/01/02 03:13:24.948907 connect: signaling connected (wss://0.peerjs.com), calling peer lumin-nmb1-10089 (conn=p2p-104355ce0743)...
+2027/01/02 03:13:25.336308 connect: signaling closed before P2P ready: websocket: close 1008 (policy violation)
+2027/01/02 03:13:29.003950 connect: pc state=closed (conn=p2p-104355ce0743)
+
+===== [13] 本地 connect 日志 03:14–03:15 片段（含旧二进制最后的 1008） =====
+2027/01/02 03:14:00.218093 connect: signaling closed before P2P ready: websocket: close 1008 (policy violation)
+2027/01/02 03:14:03.897198 connect: pc state=closed (conn=p2p-ca9e697a3f62)
+2027/01/02 03:14:03.897198 connect: session ended: session over (retry in 1s)
+2027/01/02 03:14:06.053925 connect: pc state=closed (conn=p2p-f74eeb8c2582)
+2027/01/02 03:14:06.053925 connect: peer id taken, rotated client id to phone-dee291d6
+2027/01/02 03:14:07.172501 connect: signaling connected (wss://0.peerjs.com), calling peer lumin-nmb1-10089 (conn=p2p-f6354b84fd21)...
+2027/01/02 03:14:07.548032 connect: signaling closed before P2P ready: websocket: close 1008 (policy violation)
+2027/01/02 03:14:12.402539 connect: pc state=closed (conn=p2p-f6354b84fd21)
+2027/01/02 03:14:12.402539 connect: session ended: session over (retry in 1s)
+2027/01/02 03:14:14.543775 connect: pc state=closed (conn=p2p-0959aca9b03a)
+2027/01/02 03:14:14.543775 connect: peer id taken, rotated client id to phone-d2b5642e
+2027/01/02 03:14:15.349520 connect: signaling connected (wss://0.peerjs.com), calling peer lumin-nmb1-10089 (conn=p2p-88dd3bc564ae)...
+2027/01/02 03:14:15.565460 connect: signaling closed before P2P ready: websocket: close 1008 (policy violation)
+2027/01/02 03:14:19.458691 connect: pc state=closed (conn=p2p-88dd3bc564ae)
+2027/01/02 03:14:19.458691 connect: session ended: session over (retry in 1s)
+2027/01/02 03:14:21.034148 connect: pc state=closed (conn=p2p-df76303a6aa1)
+
+===== [14] 本地 connect 日志收到 answer 的最初几行 =====
+2027/01/02 03:14:24.209685 connect: starting (id=phone-3acf15ff, peer=lumin-nmb1-10089, listen=127.0.0.1:2222, proto=hy2, bandwidth=50Mbps, brokers=wss://0.peerjs.com,wss://1.peerjs.com, on_demand=false)
+2027/01/02 03:14:25.204000 connect: signaling connected (wss://0.peerjs.com), calling peer lumin-nmb1-10089 (conn=p2p-c2049a42706a)...
+2027/01/02 03:14:44.367589 connect: pc state=closed (conn=p2p-c2049a42706a)
+2027/01/02 03:15:13.112522 connect: received answer from lumin-nmb1-10089 (conn=p2p-13df453dd8b6)
+2027/01/02 03:15:33.150947 connect: received answer from lumin-nmb1-10089 (conn=p2p-c5bb4085c193)
+2027/01/02 03:16:02.632508 connect: received answer from lumin-nmb1-10089 (conn=p2p-b981f091b0ec)
+2027/01/02 03:16:41.317295 connect: received answer from lumin-nmb1-10089 (conn=p2p-5c98d7c5a140)
+2027/01/02 03:17:17.445998 connect: received answer from lumin-nmb1-10089 (conn=p2p-2e57b037a638)
+2027/01/02 03:17:53.838175 connect: received answer from lumin-nmb1-10089 (conn=p2p-594646b8c59f)
+2027/01/02 03:18:32.395686 connect: received answer from lumin-nmb1-10089 (conn=p2p-b614b1949e38)
+2027/01/02 03:19:09.930112 connect: received answer from lumin-nmb1-10089 (conn=p2p-668b0087ef99)

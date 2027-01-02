@@ -1,0 +1,38 @@
+# p2ptun expose 日志片段（AutoDL 实例 /root/.p2ptun/p2ptun-expose.log）
+# 说明：不是完整日志；仅汇编调试过程中通过 SSH 抓取到的行（去重后按时间排序），原样保留。
+2027/01/02 02:47:47.074026 expose: received interrupt, shutting down gracefully...
+2027/01/02 02:47:47.462025 expose: starting (id=lumin-nmb1-10089, target=127.0.0.1:22, proto=hy2, bandwidth=50Mbps, broker=wss://0.peerjs.com,wss://1.peerjs.com, max_peers=16)
+2027/01/02 02:47:48.221434 expose: signaling connected (id=lumin-nmb1-10089, broker=wss://0.peerjs.com)
+2027/01/02 02:47:48.221490 expose: 提示 (client connect command) ➔ p2ptun connect lumin-nmb1-10089 -secret <SECRET> -listen 127.0.0.1:22 -proto hy2 -bandwidth 50
+2027/01/02 03:00:22.853239 expose: rejected call from rawtest-bgjabfhx2h: bad secret
+2027/01/02 03:00:23.073946 expose: signaling disconnected: websocket: close 1008 (policy violation) (reconnecting in 1s...)
+2027/01/02 03:00:25.009132 expose: signaling disconnected: peer id already taken on signaling server: ID-TAKEN  (reconnecting in 18.7s...)
+2027/01/02 03:00:44.843540 expose: signaling disconnected: peer id already taken on signaling server: ID-TAKEN  (reconnecting in 24.4s...)
+2027/01/02 03:01:10.183322 expose: signaling connected (id=lumin-nmb1-10089, broker=wss://0.peerjs.com)
+2027/01/02 03:01:10.183381 expose: 提示 (client connect command) ➔ p2ptun connect lumin-nmb1-10089 -secret <SECRET> -listen 127.0.0.1:22 -proto hy2 -bandwidth 50
+2027/01/02 03:14:37.281784 expose: incoming offer from phone-3acf15ff (conn=p2p-c2049a42706a, peers=1)
+2027/01/02 03:14:37.282781 expose: [phone-3acf15ff/p2p-c2049a42706a] pc state=connecting
+2027/01/02 03:14:37.504284 expose: signaling disconnected: websocket: close 1008 (policy violation) (reconnecting in 1s...)
+2027/01/02 03:14:39.424221 expose: signaling disconnected: peer id already taken on signaling server: ID-TAKEN  (reconnecting in 17.4s...)
+2027/01/02 03:14:54.912303 expose: received interrupt, shutting down gracefully...
+2027/01/02 03:14:54.912893 expose: [phone-3acf15ff/p2p-c2049a42706a] pc state=closed
+2027/01/02 03:14:56.636785 expose: starting (id=lumin-nmb1-10089, target=127.0.0.1:22, proto=hy2, bandwidth=50Mbps, broker=wss://0.peerjs.com,wss://1.peerjs.com, max_peers=16)
+2027/01/02 03:14:57.688201 expose: signaling disconnected: peer id already taken on signaling server: ID-TAKEN  (reconnecting in 8.6s...)
+2027/01/02 03:15:06.960948 expose: signaling disconnected: peer id already taken on signaling server: ID-TAKEN  (reconnecting in 16.6s...)
+2027/01/02 03:15:24.750349 expose: signaling connected (id=lumin-nmb1-10089, broker=wss://0.peerjs.com)
+2027/01/02 03:15:24.750402 expose: 提示 (client connect command) ➔ p2ptun connect lumin-nmb1-10089 -secret <SECRET> -listen 127.0.0.1:22 -proto hy2 -bandwidth 50
+2027/01/02 03:15:24.751984 expose: incoming offer from phone-3acf15ff (conn=p2p-13df453dd8b6, peers=1)
+2027/01/02 03:15:24.753338 expose: [phone-3acf15ff/p2p-13df453dd8b6] pc state=connecting
+2027/01/02 03:15:44.791357 expose: replacing existing session for phone-3acf15ff (phone-3acf15ff/p2p-13df453dd8b6)
+2027/01/02 03:15:44.791850 expose: [phone-3acf15ff/p2p-13df453dd8b6] pc state=closed
+2027/01/02 03:15:44.792980 expose: incoming offer from phone-3acf15ff (conn=p2p-c5bb4085c193, peers=1)
+2027/01/02 03:15:44.794113 expose: [phone-3acf15ff/p2p-c5bb4085c193] pc state=connecting
+2027/01/02 03:16:09.793616 expose: [phone-3acf15ff/p2p-c5bb4085c193] datachannel not opened within 25s (pc=connecting), cleaning up session
+2027/01/02 03:16:09.793979 expose: [phone-3acf15ff/p2p-c5bb4085c193] pc state=closed
+2027/01/02 03:16:14.273469 expose: incoming offer from phone-3acf15ff (conn=p2p-b981f091b0ec, peers=1)
+2027/01/02 03:16:14.274731 expose: [phone-3acf15ff/p2p-b981f091b0ec] pc state=connecting
+2027/01/02 03:16:52.962517 expose: [phone-3acf15ff/p2p-5c98d7c5a140] pc state=connecting
+2027/01/02 03:17:17.962188 expose: [phone-3acf15ff/p2p-5c98d7c5a140] datachannel not opened within 25s (pc=connecting), cleaning up session
+2027/01/02 03:17:17.962623 expose: [phone-3acf15ff/p2p-5c98d7c5a140] pc state=closed
+2027/01/02 03:17:29.093560 expose: incoming offer from phone-3acf15ff (conn=p2p-2e57b037a638, peers=1)
+2027/01/02 03:17:29.094778 expose: [phone-3acf15ff/p2p-2e57b037a638] pc state=connecting
